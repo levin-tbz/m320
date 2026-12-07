@@ -28,7 +28,7 @@ public class WeatherApplication {
                 String description = weatherLogic.getWeatherDescription(weather.getWeatherCode());
                 String recommendation = weatherLogic.getRecommendation(weather);
                 output.printWeather(city, weather, description, recommendation);
-                return;
+
             } catch (InvalidUserInputException exception) {
                 output.printError(exception.getMessage());
             } catch (WeatherApiException exception) {
