@@ -1,0 +1,160 @@
+@startuml
+title KN-M3: Kaffee-Bestellapplikation (Beschreibung A)
+
+' Standard UML Sichtbarkeitssymbole (+, -, #) statt bunter Icons
+skinparam classAttributeIconSize 0
+skinparam shadowing false
+skinparam roundcorner 6
+skinparam linetype polyline
+skinparam nodesep 45
+skinparam ranksep 65
+
+skinparam class {
+    BackgroundColor #FFFFFF
+    BorderColor #2C3E50
+    ArrowColor #2C3E50
+    HeaderBackgroundColor #ECF0F1
+}
+
+skinparam interface {
+    BackgroundColor #EBF5FB
+    BorderColor #2980B9
+}
+
+skinparam note {
+    BackgroundColor #FEF9E7
+    BorderColor #F39C12
+}
+
+' ==================== KERNKLASSEN (Bestellung) ====================
+
+class Order {
+    - orderId : int
+    - items : List<OrderItem>
+    - confirmed : boolean
+    - paymentService : PaymentService
+    --
+    + addItem(product : Orderable, quantity : int) : void
+    + getOrderSummary() : String
+    + confirmOrder() : void
+    + setPaymentService(service : PaymentService) : void
+    + calculateSubtotal() : double
+    + calculateTotal() : double
+    + checkout() : boolean
+}
+
+class OrderItem {
+    - product : Orderable
+    - quantity : int
+    --
+    + getProduct() : Orderable
+    + getQuantity() : int
+    + getSubtotal() : double
+}
+
+' ==================== PRODUKTE (Interface + Hierarchie) ====================
+
+interface Orderable <<interface>> {
+    + getName() : String
+    + getPrice() : double
+    + getDescription() : String
+}
+
+abstract class Coffee {
+    # name : String
+    # basePrice : double
+    # size : String
+    --
+    + getName() : String
+    + getPrice() : double
+    + {abstract} getDescription() : String
+}
+
+class CafeMisto {
+    - milkRatio : double
+    --
+    + getDescription() : String
+}
+
+class CafeLatte {
+    - hasMilkFoam : boolean
+    --
+    + getDescription() : String
+}
+
+class Decaf {
+    - decafMethod : String
+    --
+    + getDescription() : String
+}
+
+' ==================== ZAHLUNG (Flexibles Interface / Strategy) ====================
+
+interface PaymentService <<interface>> {
+    + calculateFee(amount : double) : double
+    + pay(totalAmount : double) : boolean
+    + getProviderName() : String
+}
+
+class CreditCardService {
+    - cardNumber : String
+    - feeRate : double
+    --
+    + calculateFee(amount : double) : double
+    + pay(totalAmount : double) : boolean
+    + getProviderName() : String
+}
+
+class PostFinanceService {
+    - accountId : String
+    --
+    + calculateFee(amount : double) : double
+    + pay(totalAmount : double) : boolean
+    + getProviderName() : String
+}
+
+class DebitCardService {
+    - iban : String
+    - flatFee : double
+    --
+    + calculateFee(amount : double) : double
+    + pay(totalAmount : double) : boolean
+    + getProviderName() : String
+}
+
+' ==================== BEZIEHUNGEN ====================
+
+' HAT-Beziehungen (Komposition & Gerichtete Assoziation)
+Order "1" *-- "1..*" OrderItem : enthält >
+OrderItem "0..*" --> "1" Orderable : referenziert >
+Order "0..*" --> "0..1" PaymentService : nutzt >
+
+' IST-Beziehungen: Realisierung (Interface implementieren)
+Coffee .up.|> Orderable
+CreditCardService .up.|> PaymentService
+PostFinanceService .up.|> PaymentService
+DebitCardService .up.|> PaymentService
+
+' IST-Beziehungen: Generalisierung (Vererbung / Hierarchie)
+CafeMisto -up-|> Coffee
+CafeLatte -up-|> Coffee
+Decaf -up-|> Coffee
+
+' ==================== HINWEISE ====================
+
+note right of PaymentService
+  **Flexibles Design (Interface / Strategy Pattern):**
+  Neue Zahlungsarten (z.B. Twint, ApplePay)
+  implementieren einfach PaymentService.
+  Order muss nicht geändert werden!
+end note
+
+note left of Coffee
+  **Vererbungshierarchie (IST-ein):**
+  Alle Kaffees teilen gemeinsame Attribute
+  (name, basePrice, size).
+  Dank <<interface>> Orderable könnten später
+  auch Nicht-Kaffees (z.B. Gipfeli) bestellt werden.
+end note
+
+@enduml
